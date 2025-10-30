@@ -1,0 +1,16 @@
+fastapi==0.120.2
+langchain_chroma==1.0.0
+langchain_community==0.4.1
+langchain_core==1.0.2
+langchain_openai==1.0.1
+langchain_text_splitters==1.0.0
+marker
+numpy==2.3.4
+pandas==2.3.3
+psycopg2_binary==2.9.10
+pydantic==2.12.3
+python-dotenv==1.2.1
+python_frontmatter==1.1.0
+torch==2.7.0+cu126
+tqdm==4.67.1
+uvicorn==0.38.0

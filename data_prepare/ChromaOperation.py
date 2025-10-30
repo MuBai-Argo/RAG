@@ -9,7 +9,7 @@ from langchain_chroma import Chroma
 from langchain_community.embeddings import OpenAIEmbeddings
 from tqdm import trange
 
-from MCP.Embeddings import embeddingOperation
+from MCP.Embeddings import embeddingOperation, embeddingModel
 from MCP.LLMs import llm_operation
 from data_prepare.getKeywords import extract_keywords_with_llm, extract_tech_keywords_with_llm
 from data_prepare.utils import load_chunk_embeddings, load_valid_docs, save_valid_docs
@@ -29,7 +29,8 @@ class ChromaOperation:
             collection_name = collection_name,  # 集合名（通信知识库）
             embedding_function=self.embeddings,  # 关联Embedding模型（后续检索用）
             # embedding_function=None,  # 关联Embedding模型（后续检索用）
-            persist_directory=self.CHROMA_DB_PATH  # 持久化路径（程序退出后数据不丢失）
+            persist_directory=self.CHROMA_DB_PATH,  # 持久化路径（程序退出后数据不丢失）
+            collection_metadata={"hnsw:space": "cosine"}
         )
 
     def getDB(self):
@@ -58,11 +59,7 @@ class ChromaOperation:
         vector_count = self.chroma_db._collection.count()
         print(f"✅ Chroma存储完成：{vector_count}个向量（与有效片段数{len(docs)}一致）")
 
-    def clearDB(self):
-        # 若路径已存在，先删除旧库（避免新旧数据混合）
-        if os.path.exists(self.CHROMA_DB_PATH):
-            shutil.rmtree(self.CHROMA_DB_PATH)
-            print(f"🗑️ 删除旧向量库：{self.CHROMA_DB_PATH}")
+
 
     def toEmbeddingVector(self, docs, batch_size=32):
         """
@@ -164,5 +161,53 @@ class ChromaOperation:
         return formatted_results
 
 # 单例模式，模块导入->loadChroma导入embedding后完成初始化
+    # 在ChromaOperation类中添加验证方法
+    def check_distance_metric(self):
+        if not hasattr(self, 'chroma_db'):
+            raise ValueError("请先调用loadChromaDB初始化向量库！")
+
+        collection = self.chroma_db._collection
+        metric = "未知"
+
+        # 方法1：尝试访问metadata（新版本Chroma常用）
+        if hasattr(collection, 'metadata') and collection.metadata is not None:
+            metric = collection.metadata.get("hnsw:space", "未知")
+        # 方法2：若metadata为空，尝试访问config（旧版本Chroma常用）
+        elif hasattr(collection, 'configuration') and collection.configuration is not None:
+            metric = collection.configuration.get("hnsw", "未知").get("space", "未知")
+        # 方法3：直接访问集合的"space"属性（部分版本的底层实现）
+        elif hasattr(collection, 'space'):
+            metric = collection.space
+        else:
+            print("无法通过常规属性获取度量方式，尝试原始API...")
+            # 方法4：通过Chroma原生客户端获取（最可靠，需直接操作客户端）
+            try:
+                from chromadb import HttpClient  # 若本地存储，用PersistentClient
+                # 初始化Chroma原生客户端（路径与你的CHROMA_DB_PATH一致）
+                client = HttpClient(host='localhost', port=8000)  # 本地文件存储用：PersistentClient(path=self.CHROMA_DB_PATH)
+                # 获取集合元数据
+                coll = client.get_collection(name=self.chroma_db._collection.name)
+                metric = coll.metadata.get("hnsw:space", "未知")
+            except Exception as e:
+                print(f"通过原生客户端获取失败：{e}")
+
+        # 输出结果
+        print(f"当前集合（{collection.count()}个向量）使用的距离度量方式：{metric}")
+        if metric == "cosine":
+            print("✅ 已使用余弦相似度（符合RAG推荐配置）")
+        elif metric == "l2":
+            print("⚠️ 当前使用欧氏距离（默认值，需注意文本长度对结果的影响）")
+        elif metric == "ip":
+            print("⚠️ 当前使用内积（若向量未归一化，结果可能不准确）")
+        else:
+            print("❌ 未识别的度量方式，请检查集合创建时的配置")
+
 
 chroma_operation = ChromaOperation()
+if __name__ == '__main__':
+    # 假设已初始化embeddings（如OpenAIEmbeddings）
+    # 加载Chroma数据库
+    chroma_operation.loadChromaDB(embeddings=embeddingModel)
+
+    # 验证度量方式
+    chroma_operation.check_distance_metric()
