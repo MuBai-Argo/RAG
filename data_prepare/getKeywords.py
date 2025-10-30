@@ -1,3 +1,7 @@
+"""
+    利用LLM，从文档单元/查询文本中提取关键词
+"""
+
 from typing import List, Optional
 from langchain_core.documents import Document
 from langchain_core.exceptions import OutputParserException

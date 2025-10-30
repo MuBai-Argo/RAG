@@ -1,3 +1,7 @@
+"""
+    设计一个普适性的MD文档语义切分器UniversalMDSplitter
+"""
+
 import datetime
 import json
 import os.path
@@ -336,20 +340,3 @@ class UniversalMDSplitter:
 
 
 
-# ------------------- 使用示例 -------------------
-def getDocument(md_path = r"D:\Personal_Work\Workspace\RAG\knowledges\md\运营商白皮书\中国电信5G技术白皮书.md"):
-    # 1. 初始化切分器
-    splitter = UniversalMDSplitter()
-
-    # 2. 加载并解析MD文件（替换为你的MD文件路径）
-
-    yaml_meta, tokens = splitter.load_and_parse_md(md_path)
-
-    # 3. 切分为语义单元（可调整min_content_length过滤过短内容）
-    semantic_units = splitter.split_into_semantic_units(
-        yaml_meta=yaml_meta,
-        tokens=tokens,
-        min_content_length=15  # 过滤长度<15的无意义单元
-    )
-
-    return semantic_units

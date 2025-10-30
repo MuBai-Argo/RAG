@@ -1,3 +1,7 @@
+"""
+    定义PostgreSQL 连接和基本操作
+"""
+
 import psycopg2
 from psycopg2.extras import execute_batch
 
@@ -17,6 +21,9 @@ class Pypostgre:
         return self.connection
 
     def getMetaList(self, docs):
+        """
+        获取文档数据的meta信息
+        """
         metadata_list = []
         for doc in docs:
             meta = doc.metadata
@@ -40,6 +47,9 @@ class Pypostgre:
         return metadata_list
 
     def insertBatch2Telecom(self, docs):
+        """
+            批量插入文档数据
+        """
         data_list = self.getMetaList(docs)
         # 批量插入（避免逐条插入效率低）
         insert_query = """

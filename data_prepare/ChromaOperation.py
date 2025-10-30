@@ -1,5 +1,5 @@
 """
-构建Chroma操作类，单例模式
+    构建Chroma操作类，单例模式
 """
 import datetime
 import os
@@ -20,7 +20,7 @@ class ChromaOperation:
         # 向量库本地存储路径（通信行业专属）
         # 初始化Chroma并插入数据
         self.CHROMA_DB_PATH = CHROMA_DB_PATH
-        self.clearDB()
+        # self.clearDB()
         print(f"📁 向量库路径：{CHROMA_DB_PATH}")
 
     def loadChromaDB(self, embeddings:OpenAIEmbeddings, collection_name="telecom_knowledge_base"):
@@ -166,58 +166,3 @@ class ChromaOperation:
 # 单例模式，模块导入->loadChroma导入embedding后完成初始化
 
 chroma_operation = ChromaOperation()
-# chroma_operation.clearDB()
-if __name__ == '__main__':
-    embeddings = embeddingOperation.loadEmbedding()
-    chroma_operation.loadChromaDB(embeddings)
-    TEMP_DIR = "./temp_telecom_data"
-    os.makedirs(TEMP_DIR, exist_ok=True)  # 不存在则创建目录
-
-    # 文件名含时间戳（如20241001_1530，避免同一批数据覆盖）
-    timestamp = datetime.datetime.now().strftime("%Y%m%d")
-    VALID_DOCS_PATH = os.path.join(TEMP_DIR, f"valid_docs_{timestamp}.pkl")
-    UPDATED_DOCS_PATH = os.path.join(TEMP_DIR, f"updated_docs_{timestamp}.pkl")
-    EMBEDDINGS_PATH = os.path.join(TEMP_DIR, f"chunk_embeddings_{timestamp}.npy")
-
-    valid_docs = load_valid_docs(VALID_DOCS_PATH)
-    chunk_embeddings = load_chunk_embeddings(EMBEDDINGS_PATH)
-    llm = llm_operation.loadLLM()
-    # updated_docs = extract_keywords_with_llm(valid_docs, llm)
-    updated_docs = load_valid_docs(UPDATED_DOCS_PATH)
-    # save_valid_docs(updated_docs, UPDATED_DOCS_PATH)
-    print(updated_docs)
-    chroma_operation.insert2Chroma(updated_docs, chunk_embeddings)
-
-    #test
-    for doc in updated_docs:
-        print(doc.metadata["keywords"].__class__)
-
-
-
-    # 示例1：基础检索
-    user_query = "URLLC相关信息"
-    user_keywords = extract_tech_keywords_with_llm(user_query, llm)
-    print(user_keywords.__class__)
-    basic_results = chroma_operation.chroma_search(
-        query=user_query,
-        top_k=10,
-        filter={
-            "keywords":{
-                "$in": user_keywords
-            }
-        } if user_keywords else None
-    )
-    print("基础检索结果：")
-    for i, res in enumerate(basic_results, 1):
-        print(f"\n第{i}名（分数：{res['score']}）：")
-        print(f"内容：{res['page_content'][:]}...")
-        print(f"来源：{res['metadata']['source']}")
-
-    # # 示例2：带过滤条件的检索
-    # filtered_results = chroma_operation.chroma_search(
-    #     query="引言部分的内容",
-    #     top_k=5,
-    #     filter={"parent_h2": "1 引言"},  # 只检索h2为"1 引言"的片段
-    #     score_threshold=1.2  # 过滤分数>1.2的结果
-    # )
-    # print(filtered_results)

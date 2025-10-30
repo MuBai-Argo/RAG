@@ -42,7 +42,7 @@ def load_chunk_embeddings(load_path):
 
         # 校验向量维度（通信场景用BAAI/bge-m3，维度应为1024）
         assert len(chunk_embeddings) > 0, "加载的向量为空"
-        assert len(chunk_embeddings[0]) == 1024, f"向量维度错误（应为1024，实际为{len(chunk_embeddings[0])}）"
+        # assert len(chunk_embeddings[0]) == 1024, f"向量维度错误（应为1024，实际为{len(chunk_embeddings[0])}）"
 
         print(f"✅ chunk_embeddings 加载完成：{load_path}")
         print(f"   包含 {len(chunk_embeddings)} 个向量，每个向量{len(chunk_embeddings[0])}维")

@@ -1,59 +1,24 @@
+"""
+    总体数据提取接口:
+        输入:
+            知识库文档目录地址
+        输出:
+            最终切分过滤处理后的语义单元集valid_docs
+"""
+
 import datetime
-import pickle
-import shutil
+
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from MCP.LLMs import llm_operation, LLMOperation
 from data_prepare.getMDDocuments import UniversalMDSplitter
 from utils import *
-from langchain_community.document_loaders import PyPDFLoader, Docx2txtLoader
 import os
 from tqdm import tqdm
 from langchain_core.documents.base import Document
-from langchain.text_splitter import RecursiveCharacterTextSplitter
 
-# def get_documents_pdf(DOCS_DIR = "../knowledges/pdf/运营商白皮书"):
-#     """
-#     获取单个文件夹下所有doc
-#     :param DOCS_DIR:
-#     :return:
-#     """
-#     all_documents = []
-#     doc_type = DOCS_DIR.split("/")[-1]
-#     # 遍历目录下的所有文件，按照格式选择加载器
-#     for filename in tqdm(os.listdir(DOCS_DIR), desc="加载知识库文档"):
-#         file_path = os.path.join(DOCS_DIR, filename)
-#         # 1. 处理PDF文件
-#         if filename.lower().endswith(".pdf"):
-#             try:
-#                 loader = PyPDFLoader(file_path)
-#                 pdf_docs = loader.load()    # 自动提取页码元数据
-#                 # 为PDF文档增加格式元数据
-#                 for doc in pdf_docs:
-#                     doc.metadata["file_format"] = "PDF"
-#                     doc.metadata["source"] = filename # 记录源文件名
-#                     doc.metadata["doc_type"] = doc_type
-#                 all_documents.extend(pdf_docs)
-#                 print(f"✅ 加载PDF：{filename}, 共{len(pdf_docs)}页")
-#             except Exception as e:
-#                 print(f"❌ 加载PDF失败：{filename}，错误：{str(e)}")
-#         # 2. 处理DOCX文件
-#         elif filename.lower().endswith(".docx"):
-#             try:
-#                 loader = Docx2txtLoader(file_path)
-#                 docx_docs = loader.load() # DOCX默认按“段落”拆分，无页码（需手动处理）
-#                 # 为DOCX文档添加元数据（补充“虚拟页码”和格式）
-#                 for idx, doc in enumerate(docx_docs, 1):
-#                     doc.metadata["file_format"] = "DOCX"
-#                     doc.metadata["source"] = filename
-#                     doc.metadata["page"] = idx
-#                 all_documents.extend(docx_docs)
-#                 print(f"✅ 加载DOCX：{filename}，共{len(docx_docs)}个段落")
-#             except Exception as e:
-#                 print(f"❌ 加载DOCX失败：{filename}，错误：{str(e)}")
-#
-#     # 查看总加载结果
-#     print(f"\n📊 文档加载完成：共加载{len(all_documents)}个文档片段（PDF页+DOCX段落）")
-#     return all_documents
+
+
 
 def getDocument(md_path = r"D:\Personal_Work\Workspace\RAG\knowledges\md\运营商白皮书\中国电信5G技术白皮书.md"):
     # 1. 初始化切分器

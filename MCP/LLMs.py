@@ -1,3 +1,7 @@
+"""
+    获取LLM模型并定义其使用接口
+"""
+
 from langchain_core.messages import SystemMessage, HumanMessage
 from langchain_openai import ChatOpenAI
 import os
